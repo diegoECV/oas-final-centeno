@@ -1,0 +1,58 @@
+name: Deploy MesaCanete reservas-service to EKS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/reservas-service/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  EKS_CLUSTER_NAME: mesacanete-eks-centeno
+  ECR_REPOSITORY: mesacanete-reservas
+  K8S_NAMESPACE: mesacanete-prod
+
+jobs:
+  build-and-deploy:
+    name: Build, Push to ECR & Deploy to EKS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar AWS mediante OIDC (sin llaves fijas)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login en Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build y Push de reservas-service
+        id: build
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG ./services/reservas-service
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+      - name: Conectar a Amazon EKS y desplegar
+        run: |
+          aws eks update-kubeconfig --region ${{ env.AWS_REGION }} --name ${{ env.EKS_CLUSTER_NAME }}
+          kubectl set image deployment/reservas-service \
+            reservas-service=${{ steps.build.outputs.image }} \
+            -n ${{ env.K8S_NAMESPACE }}
+          kubectl set env deployment/reservas-service \
+            APP_VERSION="ci-${GITHUB_SHA::7}" \
+            -n ${{ env.K8S_NAMESPACE }}
+          kubectl rollout status deployment/reservas-service -n ${{ env.K8S_NAMESPACE }} --timeout=180s

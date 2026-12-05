@@ -1,0 +1,92 @@
+<mxfile host="app.diagrams.net" modified="2026-12-04T20:15:00.000Z" agent="MesaCanete-AP10" version="24.7.17">
+  <diagram id="mesacanete-aws-arch" name="Arquitectura MesaCañete AWS">
+    <mxGraphModel dx="1422" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;b&gt;MesaCañete · Arquitectura Cloud en AWS (us-east-2) — S13 | AP10&lt;/b&gt;&lt;br&gt;VPC 10.10.0.0/16 (2 AZs) · Amazon EKS · RDS PostgreSQL Privado · CloudFront (OAC) + S3 · Secrets Manager + ESO · CI/CD OIDC · CloudWatch + SNS" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=15;fontColor=#102a43;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="1340" height="45" as="geometry" />
+        </mxCell>
+        <!-- Usuarios -->
+        <mxCell id="users" value="Comensales / Admins&#xa;(Navegador Web)" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3E;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.users;" vertex="1" parent="1">
+          <mxGeometry x="70" y="95" width="54" height="54" as="geometry" />
+        </mxCell>
+        <!-- CloudFront -->
+        <mxCell id="cf" value="Amazon CloudFront&#xa;(HTTPS · OAC)&#xa;/* -&gt; S3 | /api/* -&gt; ALB" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.cloudfront;" vertex="1" parent="1">
+          <mxGeometry x="320" y="92" width="58" height="58" as="geometry" />
+        </mxCell>
+        <!-- S3 Frontend -->
+        <mxCell id="s3" value="Amazon S3 Privado&#xa;Frontend Estático (OAC)&#xa;+ Bucket tfstate (S3 lockfile)" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.s3;" vertex="1" parent="1">
+          <mxGeometry x="640" y="92" width="58" height="58" as="geometry" />
+        </mxCell>
+        <!-- VPC Group -->
+        <mxCell id="vpc" value="AWS VPC: mesacanete-eks-centeno-vpc (10.10.0.0/16) · 2 Zonas de Disponibilidad (us-east-2a, us-east-2b)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=13;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_vpc2;strokeColor=#8C4FFF;fillColor=#F8FAFC;verticalAlign=top;align=left;spacingLeft=35;fontColor=#102a43;" vertex="1" parent="1">
+          <mxGeometry x="30" y="210" width="930" height="630" as="geometry" />
+        </mxCell>
+        <!-- Public Subnets -->
+        <mxCell id="pub" value="Subredes Públicas (10.10.1.0/24 · 10.10.2.0/24) · IGW · Tag: kubernetes.io/role/elb=1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#DD6B20;verticalAlign=top;align=left;spacingLeft=12;fontStyle=1;fontSize=12;fontColor=#9C4221;" vertex="1" parent="vpc">
+          <mxGeometry x="25" y="45" width="880" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="alb" value="ALB (Ingress K8s)&#xa;/api/restaurantes&#xa;/api/clientes · /api/reservas" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.application_load_balancer;" vertex="1" parent="vpc">
+          <mxGeometry x="285" y="75" width="52" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="nat" value="NAT Gateway Único&#xa;(Salida privada a Internet)" style="outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.nat_gateway;" vertex="1" parent="vpc">
+          <mxGeometry x="665" y="75" width="52" height="52" as="geometry" />
+        </mxCell>
+        <!-- Private Subnets -->
+        <mxCell id="priv" value="Subredes Privadas (10.10.11.0/24 · 10.10.12.0/24) · EKS mesacanete-eks-centeno (K8s 1.37 · 2x c7i-flex.large)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;verticalAlign=top;align=left;spacingLeft=12;fontStyle=1;fontSize=12;fontColor=#0C4A6E;" vertex="1" parent="vpc">
+          <mxGeometry x="25" y="200" width="880" height="405" as="geometry" />
+        </mxCell>
+        <!-- EKS Cluster Box -->
+        <mxCell id="eks" value="Amazon EKS · Namespace: mesacanete-prod (ESO + IRSA · metrics-server · AWS LB Controller · Non-Root UID 10001)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;dashed=1;verticalAlign=top;align=left;spacingLeft=12;fontStyle=1;fontSize=11;fontColor=#9C4221;" vertex="1" parent="vpc">
+          <mxGeometry x="45" y="235" width="840" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="ms1" value="restaurantes-service&#xa;Node.js :3001 (2 réplicas)&#xa;restaurantes_schema" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;fontStyle=1;fontSize=11;fontColor=#065F46;" vertex="1" parent="vpc">
+          <mxGeometry x="70" y="275" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ms2" value="clientes-service&#xa;Node.js :3002 (2 réplicas)&#xa;clientes_schema" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontStyle=1;fontSize=11;fontColor=#1E40AF;" vertex="1" parent="vpc">
+          <mxGeometry x="355" y="275" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ms3" value="reservas-service&#xa;Node.js :3003 (HPA 2-6 pods)&#xa;reservas_schema · CI/CD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontStyle=1;fontSize=11;fontColor=#92400E;" vertex="1" parent="vpc">
+          <mxGeometry x="640" y="275" width="220" height="80" as="geometry" />
+        </mxCell>
+        <!-- RDS Private -->
+        <mxCell id="rds" value="Amazon RDS PostgreSQL 16 (Privado · Publicly accessible: No)&#xa;db.t4g.micro · 20 GB gp3 · SG solo puerto 5432 desde nodos EKS&#xa;Esquemas aislados: restaurantes_schema | clientes_schema | reservas_schema" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#4338CA;fontStyle=1;fontSize=11;fontColor=#312E81;" vertex="1" parent="vpc">
+          <mxGeometry x="155" y="470" width="620" height="95" as="geometry" />
+        </mxCell>
+        <!-- Right side managed services -->
+        <mxCell id="gha" value="GitHub Actions (CI/CD)&#xa;Autenticación OIDC (sin llaves)&#xa;Build -&gt; Push ECR -&gt; kubectl rollout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;fontStyle=1;fontSize=11;fontColor=#166534;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="210" width="330" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ecr" value="Amazon ECR (3 Repositorios Privados)&#xa;mesacanete-restaurantes · clientes · reservas&#xa;Escaneo automático (scan_on_push=true)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#B45309;fontStyle=1;fontSize=11;fontColor=#92400E;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="340" width="330" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="sm" value="AWS Secrets Manager&#xa;mesacanete/rds/credentials&#xa;Sincronizado vía External Secrets (IRSA)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;fontStyle=1;fontSize=11;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="480" width="330" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="cw" value="Amazon CloudWatch + SNS&#xa;2 Alarmas: ALB 5XX &amp; RDS CPU&#xa;Aviso por correo -&gt; diego.centeno@vallegrande.edu.pe" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDF2F8;strokeColor=#BE185D;fontStyle=1;fontSize=11;fontColor=#9D174D;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="620" width="330" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="Leyenda:  Naranja = Red Pública (ALB/NAT)  |  Azul = Red Privada (EKS/RDS)  |  Verde = CI/CD &amp; S3  |  Rojo = Secretos  |  Rosa = Monitoreo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#64748B;fontSize=11;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="30" y="855" width="1330" height="35" as="geometry" />
+        </mxCell>
+        <!-- Edges -->
+        <mxCell id="e1" value="HTTPS" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#102a43;" edge="1" parent="1" source="users" target="cf"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="/* (OAC)" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#7AA116;" edge="1" parent="1" source="cf" target="s3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="/api/* (HTTP)" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#8C4FFF;" edge="1" parent="1" source="cf" target="alb"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="REST" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#059669;" edge="1" parent="vpc" source="alb" target="ms1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="REST" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#2563EB;" edge="1" parent="vpc" source="alb" target="ms2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="REST" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#D97706;" edge="1" parent="vpc" source="alb" target="ms3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="HTTP K8s Service" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#B45309;dashed=1;" edge="1" parent="vpc" source="ms3" target="ms2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="PATCH /mesas" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#B45309;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="vpc" source="ms3" target="ms1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="750" y="385" /><mxPoint x="180" y="385" /></Array></mxGeometry></mxCell>
+        <mxCell id="e9" value="SQL :5432" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#4338CA;" edge="1" parent="vpc" source="ms1" target="rds"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e10" value="SQL :5432" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#4338CA;" edge="1" parent="vpc" source="ms2" target="rds"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e11" value="SQL :5432" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#4338CA;" edge="1" parent="vpc" source="ms3" target="rds"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e12" value="docker push (OIDC)" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#15803D;" edge="1" parent="1" source="gha" target="ecr"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e13" value="image pull" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#B45309;" edge="1" parent="1" source="ecr" target="vpc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e14" value="ESO IRSA" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#DC2626;" edge="1" parent="1" source="sm" target="vpc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e15" value="métricas y logs" style="endArrow=classic;html=1;strokeWidth=2;strokeColor=#BE185D;" edge="1" parent="1" source="vpc" target="cw"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

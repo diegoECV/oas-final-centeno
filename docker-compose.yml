@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_USER: mesaadmin
+      POSTGRES_PASSWORD: mesalocal123
+      POSTGRES_DB: mesacanete
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mesaadmin -d mesacanete"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  restaurantes-service:
+    build: ./services/restaurantes-service
+    environment:
+      PORT: "3001"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: mesacanete
+      DB_USER: mesaadmin
+      DB_PASSWORD: mesalocal123
+      DB_SSL: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  clientes-service:
+    build: ./services/clientes-service
+    environment:
+      PORT: "3002"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: mesacanete
+      DB_USER: mesaadmin
+      DB_PASSWORD: mesalocal123
+      DB_SSL: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  reservas-service:
+    build: ./services/reservas-service
+    environment:
+      PORT: "3003"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: mesacanete
+      DB_USER: mesaadmin
+      DB_PASSWORD: mesalocal123
+      DB_SSL: "false"
+      RESTAURANTES_URL: http://restaurantes-service:3001
+      CLIENTES_URL: http://clientes-service:3002
+    depends_on:
+      postgres:
+        condition: service_healthy
+      restaurantes-service:
+        condition: service_started
+      clientes-service:
+        condition: service_started
+
+  frontend:
+    image: docker.io/library/nginx:1.27-alpine
+    ports:
+      - "8088:80"
+    volumes:
+      - ./frontend/index.html:/usr/share/nginx/html/index.html:ro,Z
+      - ./frontend/nginx.local.conf:/etc/nginx/conf.d/default.conf:ro,Z
+    depends_on:
+      - restaurantes-service
+      - clientes-service
+      - reservas-service

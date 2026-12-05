@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MesaCañete · Reservación de Restaurantes en Cañete</title>
+  <style>
+    :root {
+      --primary: #1b4332;
+      --secondary: #2d6a4f;
+      --accent: #d97706;
+      --bg: #f6f8f7;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #616e7c;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      padding: 1.4rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.65rem; }
+    header p { margin: 0.2rem 0 0; opacity: 0.92; font-size: 0.95rem; }
+    .badge {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    main { max-width: 1120px; margin: 1.8rem auto; padding: 0 1.2rem; display: grid; gap: 1.4rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.4rem; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 1.35rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    h2 { margin: 0 0 0.85rem; color: var(--primary); font-size: 1.15rem; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem; margin-bottom: 0.8rem; }
+    input, select, button {
+      padding: 0.6rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #cbd2d9;
+      font-size: 0.92rem;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn-cancel { background: #b91c1c; padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+    button:hover { opacity: 0.92; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.6rem; border-bottom: 1px solid #e4e7eb; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .msg { font-size: 0.88rem; margin-top: 0.4rem; color: var(--secondary); font-weight: 500; }
+    .msg.err { color: #b91c1c; }
+    .pill { background: #d8f3dc; color: #1b4332; padding: 0.2rem 0.55rem; border-radius: 999px; font-weight: 600; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>MesaCañete</h1>
+      <p>Reservación de mesas en restaurantes de toda la provincia de Cañete · AWS EKS + RDS + CloudFront</p>
+    </div>
+    <div id="version-badge" class="badge">Conectando a microservicios...</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>CU3 · Crear Reservación (orquesta clientes-service + restaurantes-service + reservas-service)</h2>
+      <form id="reserva-form">
+        <select id="res-cliente" required></select>
+        <select id="res-restaurante" required></select>
+        <input id="res-fecha" type="text" value="2026-12-06 13:30" placeholder="Fecha y hora" required />
+        <input id="res-personas" type="number" min="1" max="12" value="4" placeholder="Personas" required />
+        <button type="submit">Confirmar Reserva</button>
+      </form>
+      <div id="reserva-msg" class="msg"></div>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Cliente</th><th>Restaurante</th><th>Fecha y Hora</th><th>Personas</th><th>Estado</th><th>Acción</th></tr>
+        </thead>
+        <tbody id="reservas-body"><tr><td colspan="7">Cargando reservas...</td></tr></tbody>
+      </table>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>CU1 · Restaurantes de Cañete (restaurantes-service)</h2>
+        <form id="rest-form">
+          <input id="r-nombre" type="text" placeholder="Nombre del restaurante" required />
+          <select id="r-distrito">
+            <option>San Vicente</option><option>Imperial</option><option>Lunahuaná</option>
+            <option>Cerro Azul</option><option>Asia</option><option>Mala</option>
+          </select>
+          <input id="r-esp" type="text" placeholder="Especialidad" value="Comida Criolla" required />
+          <input id="r-mesas" type="number" min="1" value="10" placeholder="Mesas" required />
+          <button type="submit">Registrar Local</button>
+        </form>
+        <div id="rest-msg" class="msg"></div>
+        <table>
+          <thead><tr><th>ID</th><th>Restaurante</th><th>Distrito</th><th>Mesas Libres</th></tr></thead>
+          <tbody id="rest-body"><tr><td colspan="4">Cargando...</td></tr></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>CU2 · Comensales Registrados (clientes-service)</h2>
+        <form id="cli-form">
+          <input id="c-nombre" type="text" placeholder="Nombre completo" required />
+          <input id="c-correo" type="email" placeholder="Correo electrónico" required />
+          <input id="c-tel" type="text" placeholder="Teléfono" value="987654321" required />
+          <button type="submit">Registrar Cliente</button>
+        </form>
+        <div id="cli-msg" class="msg"></div>
+        <table>
+          <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th></tr></thead>
+          <tbody id="cli-body"><tr><td colspan="3">Cargando...</td></tr></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    async function refreshAll() {
+      try {
+        const [rRes, cRes, bRes] = await Promise.all([
+          fetch('/api/restaurantes').then(r => r.json()),
+          fetch('/api/clientes').then(r => r.json()),
+          fetch('/api/reservas').then(r => r.json()),
+        ]);
+
+        document.getElementById('version-badge').textContent =
+          `${bRes.banner || 'MesaCañete'} · ${bRes.version || 'v1.0.0'} · Pod: ${bRes.pod || 'k8s'}`;
+
+        const rests = rRes.restaurantes || [];
+        document.getElementById('rest-body').innerHTML = rests.map(r => `
+          <tr><td>#${r.id}</td><td><strong>${r.nombre}</strong><br><small>${r.especialidad}</small></td>
+          <td>${r.distrito}</td><td><span class="pill">${r.mesas_disponibles} mesas</span></td></tr>`).join('');
+        document.getElementById('res-restaurante').innerHTML = rests.map(r =>
+          `<option value="${r.id}">${r.nombre} (${r.distrito} · ${r.mesas_disponibles} libres)</option>`).join('');
+
+        const clis = cRes.clientes || [];
+        document.getElementById('cli-body').innerHTML = clis.map(c =>
+          `<tr><td>#${c.id}</td><td><strong>${c.nombre}</strong></td><td>${c.correo}</td></tr>`).join('');
+        document.getElementById('res-cliente').innerHTML = clis.map(c =>
+          `<option value="${c.id}">${c.nombre}</option>`).join('');
+
+        const reservs = bRes.reservas || [];
+        document.getElementById('reservas-body').innerHTML = reservs.length
+          ? reservs.map(b => `<tr>
+              <td>#${b.id}</td><td>${b.cliente_nombre}</td><td>${b.restaurante_nombre}</td>
+              <td>${b.fecha_hora}</td><td>${b.personas}</td><td><span class="pill">${b.estado}</span></td>
+              <td><button class="btn-cancel" onclick="cancelReserva(${b.id})">Cancelar</button></td></tr>`).join('')
+          : '<tr><td colspan="7">Aún no hay reservas registradas. Crea la primera arriba.</td></tr>';
+      } catch (e) {
+        document.getElementById('version-badge').textContent = 'Error conectando con la API';
+      }
+    }
+
+    async function cancelReserva(id) {
+      await fetch(`/api/reservas/${id}`, { method: 'DELETE' });
+      document.getElementById('reserva-msg').textContent = `Reserva #${id} cancelada y mesa liberada.`;
+      refreshAll();
+    }
+
+    document.getElementById('rest-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/restaurantes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre: document.getElementById('r-nombre').value,
+          distrito: document.getElementById('r-distrito').value,
+          especialidad: document.getElementById('r-esp').value,
+          mesas_disponibles: parseInt(document.getElementById('r-mesas').value, 10)
+        })
+      });
+      document.getElementById('rest-msg').textContent = res.ok ? 'Restaurante registrado en RDS.' : 'Error al registrar.';
+      e.target.reset();
+      refreshAll();
+    });
+
+    document.getElementById('cli-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/clientes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre: document.getElementById('c-nombre').value,
+          correo: document.getElementById('c-correo').value,
+          telefono: document.getElementById('c-tel').value
+        })
+      });
+      document.getElementById('cli-msg').textContent = res.ok ? 'Cliente registrado en RDS.' : 'Error al registrar.';
+      e.target.reset();
+      refreshAll();
+    });
+
+    document.getElementById('reserva-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('reserva-msg');
+      msg.className = 'msg';
+      const res = await fetch('/api/reservas', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cliente_id: parseInt(document.getElementById('res-cliente').value, 10),
+          restaurante_id: parseInt(document.getElementById('res-restaurante').value, 10),
+          fecha_hora: document.getElementById('res-fecha').value,
+          personas: parseInt(document.getElementById('res-personas').value, 10)
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.textContent = `Reserva #${data.reserva.id} confirmada. Mesas restantes: ${data.mesas_restantes}.`;
+      } else {
+        msg.className = 'msg err';
+        msg.textContent = data.error || 'Error al crear reserva.';
+      }
+      refreshAll();
+    });
+
+    refreshAll();
+  </script>
+</body>
+</html>

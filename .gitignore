@@ -1,0 +1,23 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfstate.tflock
+crash.log
+*.tfvars
+*.tfvars.json
+!infra/terraform.tfvars.example
+
+# Secrets y credenciales (PROHIBIDO subir a Git)
+.env
+.env.*
+*secret*.yaml
+!k8s/*external-secret*.yaml
+*.pem
+*.key
+
+# Node / OS
+node_modules/
+npm-debug.log*
+.DS_Store
+*.log

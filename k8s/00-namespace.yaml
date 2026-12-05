@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mesacanete-prod
+  labels:
+    proyecto: AP10
+    alumno: centeno-diego

@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clientes-service
+  namespace: mesacanete-prod
+  labels:
+    app: clientes-service
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: clientes-service
+  template:
+    metadata:
+      labels:
+        app: clientes-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: clientes-service
+          image: 410614196100.dkr.ecr.us-east-2.amazonaws.com/mesacanete-clientes:v1.0.0
+          ports:
+            - containerPort: 3002
+          envFrom:
+            - configMapRef:
+                name: mesacanete-config
+            - secretRef:
+                name: rds-credentials
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "80m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /api/clientes/ready
+              port: 3002
+            initialDelaySeconds: 8
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/clientes/health
+              port: 3002
+            initialDelaySeconds: 15
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clientes-service
+  namespace: mesacanete-prod
+spec:
+  type: ClusterIP
+  selector:
+    app: clientes-service
+  ports:
+    - port: 3002
+      targetPort: 3002

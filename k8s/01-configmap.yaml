@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mesacanete-config
+  namespace: mesacanete-prod
+data:
+  DB_SSL: "true"
+  RESTAURANTES_URL: "http://restaurantes-service:3001"
+  CLIENTES_URL: "http://clientes-service:3002"
+  APP_VERSION: "v1.0.0"
+  RELEASE_BANNER: "MesaCanete Reservas v1.0.0"
