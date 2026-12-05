@@ -4,8 +4,8 @@ const { Pool } = require('pg');
 
 const app = express();
 const PORT = process.env.PORT || 3003;
-const APP_VERSION = process.env.APP_VERSION || 'v1.0.0';
-const RELEASE_BANNER = process.env.RELEASE_BANNER || 'MesaCañete Reservas v1.0.0';
+const APP_VERSION = process.env.APP_VERSION || 'v1.1.0';
+const RELEASE_BANNER = process.env.RELEASE_BANNER || 'MesaCañete v1.1.0 (CI/CD OIDC)';
 const RESTAURANTES_URL = process.env.RESTAURANTES_URL || 'http://restaurantes-service:3001';
 const CLIENTES_URL = process.env.CLIENTES_URL || 'http://clientes-service:3002';
 
