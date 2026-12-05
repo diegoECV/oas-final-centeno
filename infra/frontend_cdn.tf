@@ -1,5 +1,17 @@
 data "aws_caller_identity" "current" {}
 
+data "aws_cloudfront_cache_policy" "caching_optimized" {
+  name = "Managed-CachingOptimized"
+}
+
+data "aws_cloudfront_cache_policy" "caching_disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_origin_request_policy" "all_viewer" {
+  name = "Managed-AllViewer"
+}
+
 resource "aws_s3_bucket" "frontend" {
   bucket        = "mesacanete-frontend-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
   force_destroy = true
@@ -56,8 +68,7 @@ resource "aws_cloudfront_distribution" "frontend" {
     cached_methods         = ["GET", "HEAD"]
     compress               = true
 
-    # AWS Managed CachingOptimized
-    cache_policy_id = "658327ea-89d4-4fab-a63d-7e88639e58f6"
+    cache_policy_id = data.aws_cloudfront_cache_policy.caching_optimized.id
   }
 
   dynamic "ordered_cache_behavior" {
@@ -70,9 +81,8 @@ resource "aws_cloudfront_distribution" "frontend" {
       cached_methods         = ["GET", "HEAD"]
       compress               = true
 
-      # AWS Managed CachingDisabled + AllViewer
-      cache_policy_id          = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
-      origin_request_policy_id = "216adef6-5c7f-47e4-b989-5492eafa07d3"
+      cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+      origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer.id
     }
   }
 
